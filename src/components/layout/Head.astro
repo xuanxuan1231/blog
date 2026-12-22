@@ -3,11 +3,32 @@ import site from "@/config/site";
 import type { HeadProps } from "@/types";
 import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
+import { cleanDescription, serializeJsonLd } from "@/utils/seo";
 
 type Props = HeadProps;
 
-const { title, description, image = site.ogImage } = Astro.props;
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const {
+  title,
+  description,
+  image = site.ogImage,
+  type = "website",
+  noindex = false,
+  publishedTime,
+  modifiedTime,
+  tags = [],
+  section,
+  jsonLd,
+} = Astro.props;
+
+const siteURL = Astro.site ?? new URL(Astro.url.origin);
+const canonicalURL = new URL(Astro.url.pathname, siteURL);
+const imageURL = new URL(image, siteURL);
+const fullTitle =
+  title === site.meta.title ? title : `${title} | ${site.meta.title}`;
+const metaDescription = cleanDescription(description) || site.meta.description;
+const locale = site.meta.lang.replace("-", "_");
+const toIsoString = (value: Date | string) =>
+  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 ---
 
 <!-- Global Metadata -->
@@ -37,32 +58,73 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   <meta name="generator" content={Astro.generator} />
 
   <!-- Primary Meta Tags -->
-  <title>{title}</title>
-  <meta name="title" content={title} />
-  <meta name="description" content={description} />
+  <title>{fullTitle}</title>
+  <meta name="title" content={fullTitle} />
+  <meta name="description" content={metaDescription} />
+  <meta name="author" content={site.meta.author} />
+  <meta
+    name="robots"
+    content={noindex
+      ? "noindex, nofollow"
+      : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"}
+  />
 
   <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content={Astro.url} />
-  <meta property="og:title" content={title} />
-  <meta property="og:description" content={description} />
-  <meta property="og:image" content={new URL(image, Astro.url)} />
+  <meta property="og:type" content={type} />
+  <meta property="og:site_name" content={site.meta.title} />
+  <meta property="og:locale" content={locale} />
+  <meta property="og:url" content={canonicalURL} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={metaDescription} />
+  <meta property="og:image" content={imageURL} />
+  <meta property="og:image:alt" content={title} />
+  {
+    type === "article" && publishedTime && (
+      <meta
+        property="article:published_time"
+        content={toIsoString(publishedTime)}
+      />
+    )
+  }
+  {
+    type === "article" && modifiedTime && (
+      <meta
+        property="article:modified_time"
+        content={toIsoString(modifiedTime)}
+      />
+    )
+  }
+  {
+    type === "article" && section && (
+      <meta property="article:section" content={section} />
+    )
+  }
+  {
+    type === "article" &&
+      tags.map((tag) => <meta property="article:tag" content={tag} />)
+  }
 
   <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content={Astro.url} />
-  <meta property="twitter:title" content={title} />
-  <meta property="twitter:description" content={description} />
-  <meta name="twitter:creator" content={`@${site.meta.author}`} />
-  <meta name="twitter:image" content={new URL(image, Astro.url)} />
-
-  <!-- RSS Link -->
-  <link
-    rel="alternate"
-    type="application/rss+xml"
-    title={site.meta.title}
-    href={new URL("rss.xml", Astro.site)}
+  <meta
+    property="twitter:card"
+    content={image ? "summary_large_image" : "summary"}
   />
+  <meta property="twitter:url" content={canonicalURL} />
+  <meta property="twitter:title" content={fullTitle} />
+  <meta property="twitter:description" content={metaDescription} />
+  <meta property="twitter:image" content={imageURL} />
+  <meta property="twitter:image:alt" content={title} />
+
+  {
+    site.features.rss && (
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title={site.meta.title}
+        href={new URL("rss.xml", siteURL)}
+      />
+    )
+  }
 
   <!-- canonical url -->
   <link rel="canonical" href={canonicalURL} />
@@ -76,6 +138,17 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
   <!-- font  -->
   <Font cssVariable="--font-display" preload />
+
+  <!-- Structured Data -->
+  {
+    jsonLd && (
+      <script
+        type="application/ld+json"
+        is:inline
+        set:html={serializeJsonLd(jsonLd)}
+      />
+    )
+  }
 
   <!-- View Transtions -->
   <ClientRouter />

@@ -6,6 +6,8 @@ import mdx from "@astrojs/mdx";
 import icon from "astro-icon";
 import expressiveCode from "astro-expressive-code";
 import sitemap from "@astrojs/sitemap";
+import remarkWikiLink from "remark-wiki-link";
+import remarkWikiLinks from "./src/plugins/remark-wiki-links.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -34,6 +36,16 @@ export default defineConfig({
     icon(),
     sitemap(),
   ],
+
+  markdown: {
+    remarkPlugins: [
+      // Parses wikitext-style `[[...]]` links into `wikiLink` nodes.
+      // Use `|` for aliases so `:` stays available for encyclopedia prefixes.
+      [remarkWikiLink, { aliasDivider: "|" }],
+      // Resolves encyclopedia prefixes and emits regular Markdown links.
+      remarkWikiLinks,
+    ],
+  },
 
   env: {
     schema: {

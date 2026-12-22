@@ -1,5 +1,6 @@
 [
   { "name": "Blog", "slug": "blog" },
   { "name": "Rules", "slug": "rules" },
-  { "name": "Social", "slug": "social" }
+  { "name": "Social", "slug": "social" },
+  { "name": "STCN", "slug": "stcn" }
 ]

@@ -3,7 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import site from "@/config/site";
 ---
 
-<Layout title="404" description="not found">
+<Layout title="404" description={site.labels.notFoundDescription} noindex>
   <div
     class="animate-in fade-in zoom-in flex h-full flex-col items-center justify-center p-8 text-center duration-700 md:p-16"
   >

@@ -4,6 +4,8 @@ import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { getPosts } from "@/utils/post";
 import { Icon } from "astro-icon/components";
+import site from "@/config/site";
+import { cleanDescription } from "@/utils/seo";
 
 export async function getStaticPaths() {
   const allTags = await getCollection("tags");
@@ -23,11 +25,15 @@ export async function getStaticPaths() {
 }
 
 const { tag, posts } = Astro.props;
+const tagDescription =
+  cleanDescription(tag.data.description) || `与「${tag.data.name}」相关的文章`;
+const description = `${tagDescription}，共 ${posts.length} 篇文章 · ${site.meta.title}`;
 ---
 
 <Layout
   title={`Tag: ${tag.data.name}`}
-  description={`${tag.data.name}`}
+  description={description}
+  noindex={posts.length === 0}
 >
   <div class="mx-auto max-w-2xl p-8 md:p-16">
     <header class="mb-16">

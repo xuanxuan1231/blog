@@ -12,9 +12,12 @@ import Toast from "@/components/blocks/Toast.astro";
 import Comments from "@/components/blocks/Comments.astro";
 import TableOfContents from "@/components/blocks/TableOfContents.astro";
 import site from "@/config/site";
+import { getPostDescription } from "@/utils/seo";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("posts");
+  const posts = (await getCollection("posts")).filter((post) =>
+    import.meta.env.PROD ? post.data.draft !== true : true,
+  );
   return posts.map((post) => ({
     params: { slug: post.id },
     props: { post },
@@ -25,9 +28,70 @@ const { post } = Astro.props;
 const { Content, headings } = await render(post);
 const category = await getEntry(post.data.category);
 const tags = (await getEntries(post.data.tags)).filter((value) => value);
+
+const siteURL = Astro.site ?? new URL(Astro.url.origin);
+const postURL = new URL(Astro.url.pathname, siteURL);
+const description = getPostDescription(post);
+const publishedAt = post.data.createdAt;
+const updatedAt = post.data.updatedAt ?? post.data.createdAt;
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.data.title,
+    description,
+    url: postURL.href,
+    mainEntityOfPage: { "@type": "WebPage", "@id": postURL.href },
+    image: new URL(site.ogImage, siteURL).href,
+    datePublished: publishedAt.toISOString(),
+    dateModified: updatedAt.toISOString(),
+    inLanguage: site.meta.lang,
+    author: {
+      "@type": "Person",
+      name: site.meta.author,
+      url: new URL("/about/", siteURL).href,
+    },
+    publisher: { "@type": "Person", name: site.meta.author },
+    articleSection: category.data.name,
+    keywords: tags.map((tag) => tag.data.name).join(", "),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: site.meta.title,
+        item: new URL("/", siteURL).href,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: site.labels.postsTitle,
+        item: new URL("/posts/", siteURL).href,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: post.data.title,
+        item: postURL.href,
+      },
+    ],
+  },
+];
 ---
 
-<Layout title={post.data.title} description={post.data.summary}>
+<Layout
+  title={post.data.title}
+  description={description}
+  type="article"
+  publishedTime={publishedAt}
+  modifiedTime={updatedAt}
+  tags={tags.map((tag) => tag.data.name)}
+  section={category.data.name}
+  jsonLd={jsonLd}
+>
   <article
     class="animate-in fade-in mx-auto max-w-2xl overflow-x-hidden p-8 duration-1000 md:p-16"
   >

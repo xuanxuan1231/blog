@@ -176,6 +176,7 @@ const site = {
     friendsTitle: "Friends",
     friendsDescription: "都哥们",
     toolsTitle: "Stack",
+    toolsDescription: "平时在用的工具和软件",
     aboutTitle: "About",
     aboutDescription: "我就是我",
     backToPosts: "Back to posts",

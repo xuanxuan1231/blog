@@ -4,6 +4,8 @@ import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { getPosts } from "@/utils/post";
 import { Icon } from "astro-icon/components";
+import site from "@/config/site";
+import { cleanDescription } from "@/utils/seo";
 
 export async function getStaticPaths() {
   const allCategories = await getCollection("categories");
@@ -21,11 +23,17 @@ export async function getStaticPaths() {
 }
 
 const { category, posts } = Astro.props;
+const categoryDescription = cleanDescription(category.data.description);
+const description =
+  [categoryDescription, `${category.data.name}分类下共 ${posts.length} 篇文章`]
+    .filter(Boolean)
+    .join(" — ") + ` · ${site.meta.title}`;
 ---
 
 <Layout
   title={`Category: ${category.data.name}`}
-  description={`${category.data.name}`}
+  description={description}
+  noindex={posts.length === 0}
 >
   <div class="mx-auto max-w-2xl p-8 md:p-16">
     <header class="mb-16">
